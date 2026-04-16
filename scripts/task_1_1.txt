@@ -1,0 +1,22 @@
+clear;
+clc;
+
+net = feedforwardnet(2);
+
+X = [0 0 1 1;
+     0 1 0 1];
+
+Y = [0 1 1 0];
+
+net = train(net, X, Y);
+Y_pred = net(X);
+
+%disp('Передбачені виходи:');
+%disp(Y_pred);
+
+disp('Очікувані виходи:');
+disp(Y);
+
+Y_bin = round(Y_pred);
+disp('Отримані виходи:');
+disp(Y_bin);

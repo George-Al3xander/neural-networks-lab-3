@@ -1,0 +1,74 @@
+clear; clc;
+
+[alphabet, targets] = prprob;
+X = alphabet;
+T = targets;
+
+net = feedforwardnet(52);
+net.trainFcn = 'trainlm';
+net.performFcn = 'mse';
+net.divideParam.trainRatio = 0.8;
+net.divideParam.valRatio = 0.1;
+net.divideParam.testRatio = 0.1;
+
+net = train(net, X, T);
+
+letter = 'C';
+idx = double(letter) - double('A') + 1;
+input_vec = X(:, idx);
+y = net(input_vec);
+[~, predicted_idx] = max(y);
+predicted_letter = char('A' + predicted_idx - 1);
+
+disp(['Вхідна буква: ', letter])
+disp(['Розпізнано: ', predicted_letter])
+
+correct = 0;
+for i = 1:26
+    y = net(X(:, i));
+    [~, idx] = max(y);
+    if idx == i
+        correct = correct + 1;
+    end
+end
+accuracy = correct / 26 * 100;
+disp(['Точність: ', num2str(accuracy), '%'])
+
+correct = 0;
+for i = 1:26
+    noise = 0.1 * randn(35,1);      
+    noisy_input = X(:,i) + noise;
+    y = net(noisy_input);
+    [~, idx] = max(y);
+    if idx == i
+        correct = correct + 1;
+    end
+end
+accuracy = correct / 26 * 100;
+disp(['Тестування з шумом 0.1: ', num2str(accuracy), '%'])
+
+noise_levels = 0:0.05:0.5; % Рівні шуму
+avg_errors = zeros(size(noise_levels));
+
+for n = 1:length(noise_levels)
+    sigma = noise_levels(n);
+    total_error = 0;
+    for i = 1:26
+        for k = 1:10
+            noise = sigma * randn(size(X,1),1);
+            noisy_input = X(:,i) + noise;
+            y = net(noisy_input);
+            % Евклідова норма різниці вихід-ціль
+            error = norm(y - T(:,i));
+            total_error = total_error + error;
+        end
+    end
+    avg_errors(n) = total_error / (26*10);
+end
+
+figure;
+plot(noise_levels, avg_errors, '-o', 'LineWidth', 2, 'MarkerSize', 6);
+xlabel('Рівень шуму (σ)');
+ylabel('Середня евклідова помилка');
+title('Залежність помилки мережі від рівня шуму');
+grid on;
