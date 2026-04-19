@@ -1,0 +1,51 @@
+clc;
+clear;
+close all;
+
+%% 1. Діапазони змінних
+x1 = -3:0.5:3;
+x2 = -2:0.5:2;
+
+%% 2. Сітка значень
+[X1, X2] = meshgrid(x1, x2);
+
+%% 3. Формування вхідного набору
+P = [X1(:)'; X2(:)'];
+
+%% 4. Цільова функція
+% f(x1,x2)=2*exp(2-5*x1^2)+5*(x1-x2^2)
+
+T = 2*exp(2 - 5*(X1(:).^2)) + 5*(X1(:) - X2(:).^2);
+T = T';
+
+%% 5. Побудова RBF-мережі
+goal = 1e-5;
+spread = 1.0;
+max_neurons = 100;
+display_freq = 10;
+
+net = newrb(P, T, goal, spread, max_neurons, display_freq);
+
+%% 6. Моделювання
+Y = net(P);
+
+%% 7. Відновлення сітки
+Y_grid = reshape(Y, size(X1));
+T_grid = reshape(T, size(X1));
+
+%% 8. Візуалізація
+figure;
+
+subplot(1,2,1);
+surf(X1, X2, T_grid);
+title('Оригінальна функція');
+xlabel('x1'); ylabel('x2'); zlabel('f(x1,x2)');
+
+subplot(1,2,2);
+surf(X1, X2, Y_grid);
+title('Апроксимація RBF-мережею');
+xlabel('x1'); ylabel('x2'); zlabel('y');
+
+%% 9. Похибка
+mse_error = mean((T - Y).^2);
+fprintf('MSE = %f\n', mse_error);

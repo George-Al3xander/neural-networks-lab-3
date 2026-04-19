@@ -1,0 +1,56 @@
+clc;
+clear;
+close all;
+
+%% 1. Підготовка даних
+[P, T] = prprob;
+
+%% 2. Створення імовірнісної нейронної мережі (PNN)
+spread = 0.1;  % параметр згладжування
+net = newpnn(P, T, spread);
+
+%% 3. Перевірка без шуму
+Y = net(P);
+
+[~, targetClass] = max(T);
+[~, predictedClass] = max(Y);
+
+accuracy_clean = sum(targetClass == predictedClass) / length(targetClass);
+fprintf('Точність без шуму: %.2f%%\n', accuracy_clean * 100);
+
+%% 4. Дослідження впливу шуму
+std_values = 0:0.05:0.5;
+accuracy_noise = zeros(size(std_values));
+
+for i = 1:length(std_values)
+    sigma = std_values(i);
+    
+    % Генерація шуму в інтервалі [-1, 1] із масштабуванням σ
+    noise = sigma * (2 * rand(size(P)) - 1);
+    
+    % Додавання шуму
+    P_noisy = P + noise;
+    
+    % Класифікація
+    Y_noisy = net(P_noisy);
+    
+    [~, predictedClass_noisy] = max(Y_noisy);
+    
+    % Обчислення точності
+    accuracy_noise(i) = sum(targetClass == predictedClass_noisy) / length(targetClass);
+end
+
+%% 5. Виведення результатів
+fprintf('\nРезультати при різних значеннях σ:\n');
+for i = 1:length(std_values)
+    fprintf('σ = %.2f -> Accuracy = %.2f%%\n', std_values(i), accuracy_noise(i)*100);
+end
+
+%% 6. Побудова графіка
+figure;
+plot(std_values, accuracy_noise, 'o-', 'LineWidth', 2);
+grid on;
+
+xlabel('\sigma (стандартне відхилення шуму)');
+ylabel('Точність класифікації');
+title('Вплив шуму на роботу імовірнісної нейронної мережі (PNN)');

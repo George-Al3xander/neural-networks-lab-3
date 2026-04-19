@@ -1,0 +1,115 @@
+clc;
+clear;
+close all;
+
+%% 1. Діапазони змінних (навчальна вибірка)
+x1 = -3:0.5:3;
+x2 = -2:0.5:2;
+
+%% 2. Сітка значень (навчальна)
+[X1, X2] = meshgrid(x1, x2);
+
+%% 3. Формування вхідного набору (навчання)
+P = [X1(:)'; X2(:)'];
+
+%% 4. Цільова функція
+% f(x1,x2)=2*exp(2-5*x1^2)+5*(x1-x2^2)
+T = 2*exp(2 - 5*(X1(:).^2)) + 5*(X1(:) - X2(:).^2);
+T = T';
+
+%% 5. Побудова RBF-мережі
+goal = 1e-5;
+spread = 1.0;
+max_neurons = 100;
+display_freq = 10;
+
+net = newrb(P, T, goal, spread, max_neurons, display_freq);
+
+%% 6. Моделювання на навчальних даних
+Y = net(P);
+
+%% 7. Відновлення сітки (навчальна)
+Y_grid = reshape(Y, size(X1));
+T_grid = reshape(T, size(X1));
+
+%% 8. Візуалізація навчання
+figure;
+
+subplot(1,2,1);
+surf(X1, X2, T_grid);
+title('Оригінальна функція');
+xlabel('x1'); ylabel('x2'); zlabel('f(x1,x2)');
+
+subplot(1,2,2);
+surf(X1, X2, Y_grid);
+title('Апроксимація RBF-мережею');
+xlabel('x1'); ylabel('x2'); zlabel('y');
+
+%% 9. Похибка навчання
+mse_error = mean((T - Y).^2);
+fprintf('Train MSE = %f\n', mse_error);
+
+%% 10. ТЕСТОВИЙ НАБІР (крок 0.25)
+x1_test = -3:0.25:3;
+x2_test = -2:0.25:2;
+
+[X1_test, X2_test] = meshgrid(x1_test, x2_test);
+
+P_test = [X1_test(:)'; X2_test(:)'];
+
+%% 11. Вихід мережі для тестових даних
+Y_test = net(P_test);
+
+%% 12. Відновлення сітки тесту
+Y_test_grid = reshape(Y_test, size(X1_test));
+
+%% 13. Справжня функція на тесті
+T_test = 2*exp(2 - 5*(X1_test(:).^2)) + 5*(X1_test(:) - X2_test(:).^2);
+T_test = T_test';
+
+T_test_grid = reshape(T_test, size(X1_test));
+
+%% 14. Похибка на тесті (поелементна)
+Error_grid = abs(T_test_grid - Y_test_grid);
+
+%% 7. Графік залежності похибки від вхідних аргументів
+
+figure;
+
+% 3D поверхня похибки
+subplot(1,2,1);
+surf(X1_test, X2_test, Error_grid);
+title('Залежність похибки (3D поверхня)');
+xlabel('x1'); ylabel('x2'); zlabel('|error|');
+colorbar;
+
+% 2D теплова карта похибки (зручніше для аналізу)
+subplot(1,2,2);
+imagesc(x1_test, x2_test, Error_grid);
+set(gca,'YDir','normal');
+title('Залежність похибки (heatmap)');
+xlabel('x1'); ylabel('x2');
+colorbar;
+
+%% 15. Візуалізація тестової апроксимації
+figure;
+subplot(1,2,1);
+surf(X1_test, X2_test, Y_test_grid);
+title('RBF апроксимація (тест)');
+xlabel('x1'); ylabel('x2'); zlabel('y');
+
+subplot(1,2,2);
+surf(X1_test, X2_test, T_test_grid);
+title('Оригінальна функція (тест)');
+xlabel('x1'); ylabel('x2'); zlabel('f(x1,x2)');
+
+%% 16. Графік залежності похибки від x1 і x2
+figure;
+surf(X1_test, X2_test, Error_grid);
+title('Графік похибки апроксимації');
+xlabel('x1'); ylabel('x2'); zlabel('|error|');
+colorbar;
+
+%% 17. Середня похибка на тесті
+mse_test = mean((T_test - Y_test).^2);
+fprintf('Test MSE = %f\n', mse_test);
